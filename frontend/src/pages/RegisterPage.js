@@ -4,7 +4,7 @@ import {
   IconButton, InputAdornment, CircularProgress
 } from '@mui/material';
 import {
-  Visibility, VisibilityOff, Person, Email, Lock, Group, ArrowBack
+  Visibility, VisibilityOff, Person, Email, Lock, ArrowBack
 } from '@mui/icons-material';
 import { motion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -25,7 +25,7 @@ const RegisterPage = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    referralCode: searchParams.get('ref') || '',
+
     termsAccepted: false
   });
 
@@ -48,7 +48,7 @@ const RegisterPage = () => {
       return;
     }
     setLoading(true);
-    const result = await register(formData.email, formData.password, formData.fullName, formData.referralCode);
+    const result = await register(formData.email, formData.password, formData.fullName, '');
     setLoading(false);
     if (result.success) {
       navigate('/');
@@ -90,10 +90,7 @@ const RegisterPage = () => {
               <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>Confirm Password</Typography>
               <TextField fullWidth type={showConfirmPassword ? 'text' : 'password'} name="confirmPassword" placeholder="Confirm your password" value={formData.confirmPassword} onChange={handleChange} required sx={{ mt: 0.5 }} InputProps={{ startAdornment: <InputAdornment position="start"><Lock fontSize="small" /></InputAdornment>, endAdornment: <InputAdornment position="end"><IconButton size="small" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>{showConfirmPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}</IconButton></InputAdornment> }} />
             </Box>
-            <Box sx={{ mb: 3 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>Referral Code (Optional)</Typography>
-              <TextField fullWidth name="referralCode" placeholder="Enter referral code" value={formData.referralCode} onChange={handleChange} sx={{ mt: 0.5 }} InputProps={{ startAdornment: <InputAdornment position="start"><Group fontSize="small" /></InputAdornment> }} />
-            </Box>
+
 
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
               <input type="checkbox" name="termsAccepted" checked={formData.termsAccepted} onChange={handleChange} style={{ marginRight: '10px' }} />
