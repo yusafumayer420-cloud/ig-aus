@@ -761,6 +761,37 @@ router.put('/users/:id/status', protect, adminAuth, async (req, res) => {
   }
 });
 
+// Toggle withdrawal enabled for a user
+router.put('/users/:id/toggle-withdrawal', protect, adminAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    if (user.role === 'admin') {
+      return res.status(403).json({ message: 'Cannot modify admin account' });
+    }
+
+    user.withdrawalEnabled = !user.withdrawalEnabled;
+    await user.save();
+
+    // Notify user via socket
+    const io = req.app.get('io');
+    if (io) {
+      io.to(`user_${user._id}`).emit('withdrawal_status_changed', {
+        withdrawalEnabled: user.withdrawalEnabled
+      });
+    }
+
+    res.json({
+      message: `Withdrawal ${user.withdrawalEnabled ? 'enabled' : 'disabled'} for user`,
+      withdrawalEnabled: user.withdrawalEnabled
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
 // Export user data
 router.get('/users/:id/export', protect, adminAuth, async (req, res) => {
   try {

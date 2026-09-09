@@ -189,6 +189,7 @@ export const AuthProvider = ({ children }) => {
     socket.on('transaction_updated', handleTransactionUpdate);
     socket.on('priceUpdate', handlePriceUpdate);
     socket.on('trade_updated', handleTradeUpdate);
+    socket.on('withdrawal_status_changed', refreshUser);
 
     return () => {
       socket.off('order_placed', handleNotification);
@@ -199,6 +200,7 @@ export const AuthProvider = ({ children }) => {
       socket.off('transaction_updated', handleTransactionUpdate);
       socket.off('priceUpdate', handlePriceUpdate);
       socket.off('trade_updated', handleTradeUpdate);
+      socket.off('withdrawal_status_changed', refreshUser);
     };
   }, []);
 

@@ -781,7 +781,66 @@ const FundsPage = () => {
                   Withdraw History
                 </Button>
               </Box>
-              
+
+              {/* Withdrawal Channel Closed Banner */}
+              {user?.withdrawalEnabled === false ? (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    py: 6,
+                    px: 3,
+                    borderRadius: '20px',
+                    background: 'linear-gradient(135deg, rgba(244,63,94,0.08) 0%, rgba(239,68,68,0.12) 100%)',
+                    border: '1.5px solid rgba(244,63,94,0.35)',
+                    textAlign: 'center',
+                    gap: 2,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: '50%',
+                      background: 'rgba(244,63,94,0.15)',
+                      border: '1.5px solid rgba(244,63,94,0.4)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '2rem',
+                      mb: 1,
+                    }}
+                  >
+                    🔒
+                  </Box>
+                  <Typography variant="h6" sx={{ fontWeight: 700, color: '#f43f5e', letterSpacing: '-0.3px' }}>
+                    Withdrawal channel is closed.
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)', maxWidth: 280, lineHeight: 1.6 }}>
+                    Withdrawals are currently unavailable for your account. Please contact support for assistance.
+                  </Typography>
+                  <Button
+                    variant="outlined"
+                    onClick={() => window.dispatchEvent(new Event('openLiveChat'))}
+                    sx={{
+                      mt: 1,
+                      borderColor: 'rgba(244,63,94,0.5)',
+                      color: '#f43f5e',
+                      borderRadius: '50px',
+                      px: 3,
+                      fontWeight: 600,
+                      textTransform: 'none',
+                      '&:hover': { borderColor: '#f43f5e', bgcolor: 'rgba(244,63,94,0.08)' }
+                    }}
+                  >
+                    Contact Support
+                  </Button>
+                </Box>
+              ) : (
+                <>
+
               <TextField
                 select
                 fullWidth
@@ -911,10 +970,13 @@ const FundsPage = () => {
                   </Typography>
                 </Box>
               </Box>
+              </>
+              )}
             </CardContent>
           </Card>
         </motion.div>
       )}
+
 
 
 

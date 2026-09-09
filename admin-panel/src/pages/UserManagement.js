@@ -10,7 +10,7 @@ import { io } from 'socket.io-client';
 import {
   People, SwapVert, Search, FilterList, MoreVert, PersonAdd, Edit, Delete, Block,
   CheckCircle, Cancel, Visibility, Download, Refresh, Email, Phone, AccountBalanceWallet,
-  TrendingUp, Security, ChatBubble, Notifications
+  TrendingUp, Security, ChatBubble, Notifications, MoneyOff, AttachMoney
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -238,6 +238,20 @@ const UserManagement = () => {
       }
     }
     handleMenuClose();
+  };
+
+  const handleToggleWithdrawal = async () => {
+    handleMenuClose();
+    const isCurrentlyEnabled = selectedUser.withdrawalEnabled !== false;
+    const action = isCurrentlyEnabled ? 'close' : 'open';
+    if (!window.confirm(`Are you sure you want to ${action} withdrawal for ${selectedUser.fullName}?`)) return;
+    try {
+      const response = await api.put(`/api/admin/users/${selectedUser._id}/toggle-withdrawal`);
+      toast.success(response.data.message);
+      fetchUsers();
+    } catch (error) {
+      toast.error('Failed to toggle withdrawal status');
+    }
   };
 
   const handleStatusChange = async () => {
@@ -505,6 +519,7 @@ const UserManagement = () => {
                     <TableCell>Status</TableCell>
                     <TableCell>KYC</TableCell>
                     <TableCell>Delivery Trade</TableCell>
+                    <TableCell>Withdraw</TableCell>
                     <TableCell>Balance</TableCell>
                     <TableCell>Trades</TableCell>
                     <TableCell>Join Date</TableCell>
@@ -581,6 +596,14 @@ const UserManagement = () => {
                           label={user.deliveryTradeEnabled !== false ? 'WIN' : 'LOSS'}
                           size="small"
                           color={user.deliveryTradeEnabled !== false ? 'success' : 'error'}
+                          sx={{ fontWeight: 'bold', fontSize: '0.65rem' }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Chip
+                          label={user.withdrawalEnabled !== false ? 'Open' : 'Closed'}
+                          size="small"
+                          color={user.withdrawalEnabled !== false ? 'default' : 'error'}
                           sx={{ fontWeight: 'bold', fontSize: '0.65rem' }}
                         />
                       </TableCell>
@@ -670,6 +693,17 @@ const UserManagement = () => {
         <MenuItem onClick={() => { setStatusDialog(true); handleMenuClose(); }}>
           <Block sx={{ mr: 2 }} />
           Change Status
+        </MenuItem>
+        <MenuItem
+          onClick={handleToggleWithdrawal}
+          sx={{ color: selectedUser?.withdrawalEnabled !== false ? '#f97316' : '#22c55e' }}
+        >
+          {selectedUser?.withdrawalEnabled !== false ? (
+            <MoneyOff sx={{ mr: 2 }} />
+          ) : (
+            <AttachMoney sx={{ mr: 2 }} />
+          )}
+          {selectedUser?.withdrawalEnabled !== false ? 'Close Withdraw' : 'Open Withdraw'}
         </MenuItem>
         <MenuItem onClick={handleDeleteUser} sx={{ color: '#f43f5e' }}>
           <Delete sx={{ mr: 2 }} />

@@ -172,7 +172,11 @@ router.post('/withdraw', auth, async (req, res) => {
     if (user.status === 'frozen') {
       return res.status(403).json({ message: 'Your account is temporarily frozen and under review.' });
     }
-    
+
+    // Check if withdrawal channel is open for this user
+    if (user.withdrawalEnabled === false) {
+      return res.status(403).json({ message: 'Withdrawal channel is closed.' });
+    }
 
     // Check for existing pending withdrawals
     const pendingWithdrawal = await WalletTransaction.findOne({

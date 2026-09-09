@@ -116,6 +116,10 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  withdrawalEnabled: {
+    type: Boolean,
+    default: true
+  },
   passwordChangedAt: {
     type: Date,
     default: Date.now
