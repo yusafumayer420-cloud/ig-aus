@@ -19,7 +19,7 @@ async function seedAdmin() {
     console.log('Connected to MongoDB');
 
     const adminEmail = 'admin@igaussie.com';
-    const adminPassword = 'admin123';
+    const adminPassword = 'admin@786.com';
 
     const existingAdmin = await User.findOne({ email: adminEmail });
     if (existingAdmin) {

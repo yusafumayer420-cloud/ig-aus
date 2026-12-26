@@ -1,139 +1,142 @@
-/**
- * Admin Management Script
- * Usage:
- *   node manage_admins.js list                            — list all admin accounts
- *   node manage_admins.js reset <email> <newPassword>    — reset an admin's password
- *   node manage_admins.js promote <email>                — promote a user to admin
- *   node manage_admins.js demote <email>                 — demote an admin back to user
- *   node manage_admins.js create <email> <password> <name> — create a new admin account
- */
 
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 require('dotenv').config();
 
 const User = require('./models/User');
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/crypto-trading';
+const MONGODB_URI =
+  process.env.MONGODB_URI || 'mongodb://localhost:27017/crypto-trading';
 
 async function connect() {
   await mongoose.connect(MONGODB_URI);
-  console.log('✅ Connected to MongoDB\n');
+  console.log('Connected to MongoDB');
 }
 
 async function listAdmins() {
-  const admins = await User.find({ role: 'admin' }).select('email fullName status isVerified createdAt plainPassword');
-  if (admins.length === 0) {
-    console.log('⚠️  No admin accounts found.');
+  const admins = await User.find({ role: 'admin' })
+    .select('email fullName status isVerified createdAt');
+
+  if (!admins.length) {
+    console.log('No admin accounts found.');
     return;
   }
-  console.log(`Found ${admins.length} admin account(s):\n`);
-  admins.forEach((a, i) => {
-    console.log(`[${i + 1}] Email    : ${a.email}`);
-    console.log(`     Name     : ${a.fullName}`);
-    console.log(`     Status   : ${a.status}`);
-    console.log(`     Verified : ${a.isVerified}`);
-    console.log(`     Created  : ${a.createdAt?.toISOString().slice(0, 10)}`);
-    if (a.plainPassword) console.log(`     Password : ${a.plainPassword}`);
-    console.log('');
+
+  admins.forEach((user, i) => {
+    console.log(`[${i + 1}] Email: ${user.email}`);
+    console.log(`Name: ${user.fullName}`);
+    console.log(`Status: ${user.status}`);
+    console.log(`Verified: ${user.isVerified}`);
   });
 }
 
 async function resetPassword(email, newPassword) {
   if (!email || !newPassword) {
-    console.error('Usage: node manage_admins.js reset <email> <newPassword>');
-    process.exit(1);
+    throw new Error('Email and new password are required.');
   }
-  const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user) { console.error(`❌ No user found with email: ${email}`); process.exit(1); }
 
-  const hashed = await bcrypt.hash(newPassword, 10);
-  user.password = hashed;
-  user.plainPassword = newPassword;
+  if (newPassword.length < 8) {
+    throw new Error('Password must contain at least 8 characters.');
+  }
+
+  const user = await User.findOne({
+    email: email.toLowerCase()
+  });
+
+  if (!user) {
+    throw new Error('Admin account not found.');
+  }
+
+  // Let the Mongoose pre-save hook hash the password once.
+  user.password = newPassword;
+  user.plainPassword = undefined;
   user.passwordChangedAt = new Date();
+
   await user.save({ validateBeforeSave: false });
 
-  console.log(`✅ Password reset for ${email}`);
-  console.log(`   New password: ${newPassword}`);
+  const verified = await user.comparePassword(newPassword);
+
+  if (!verified) {
+    throw new Error('Password verification failed.');
+  }
+
+  console.log(`Password successfully reset for ${email}`);
+  console.log('Password verification: SUCCESS');
 }
 
 async function promoteUser(email) {
-  if (!email) { console.error('Usage: node manage_admins.js promote <email>'); process.exit(1); }
   const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user) { console.error(`❌ No user found with email: ${email}`); process.exit(1); }
-  if (user.role === 'admin') { console.log(`ℹ️  ${email} is already an admin.`); return; }
+  if (!user) throw new Error('User not found.');
 
   user.role = 'admin';
   user.isVerified = true;
   await user.save({ validateBeforeSave: false });
-  console.log(`✅ ${email} has been promoted to admin.`);
+
+  console.log('User promoted to admin.');
 }
 
 async function demoteUser(email) {
-  if (!email) { console.error('Usage: node manage_admins.js demote <email>'); process.exit(1); }
   const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user) { console.error(`❌ No user found with email: ${email}`); process.exit(1); }
-  if (user.role === 'user') { console.log(`ℹ️  ${email} is already a regular user.`); return; }
+  if (!user) throw new Error('User not found.');
 
   user.role = 'user';
   await user.save({ validateBeforeSave: false });
-  console.log(`✅ ${email} has been demoted to regular user.`);
+
+  console.log('User demoted.');
 }
 
 async function createAdmin(email, password, fullName) {
   if (!email || !password || !fullName) {
-    console.error('Usage: node manage_admins.js create <email> <password> <fullName>');
-    process.exit(1);
-  }
-  const existing = await User.findOne({ email: email.toLowerCase() });
-  if (existing) {
-    console.error(`❌ An account already exists for ${email}. Use "promote" or "reset" instead.`);
-    process.exit(1);
+    throw new Error('Email, password and full name are required.');
   }
 
-  const hashed = await bcrypt.hash(password, 10);
+  const existing = await User.findOne({ email: email.toLowerCase() });
+
+  if (existing) {
+    throw new Error('Account already exists.');
+  }
+
+  // Mongoose hashes the password automatically.
   await User.create({
     email: email.toLowerCase(),
-    password: hashed,
-    plainPassword: password,
+    password,
     fullName,
     role: 'admin',
     isVerified: true,
     wallet: {}
   });
 
-  console.log(`✅ Admin account created!`);
-  console.log(`   Email    : ${email}`);
-  console.log(`   Password : ${password}`);
-  console.log(`   Name     : ${fullName}`);
+  console.log('Admin account created successfully.');
 }
 
 (async () => {
-  const [,, command, arg1, arg2, arg3] = process.argv;
-
   try {
     await connect();
 
-    switch (command) {
-      case 'list':    await listAdmins(); break;
-      case 'reset':   await resetPassword(arg1, arg2); break;
-      case 'promote': await promoteUser(arg1); break;
-      case 'demote':  await demoteUser(arg1); break;
-      case 'create':  await createAdmin(arg1, arg2, arg3); break;
-      default:
-        console.log('Admin Management Script');
-        console.log('=======================');
-        console.log('  node manage_admins.js list');
-        console.log('  node manage_admins.js reset <email> <newPassword>');
-        console.log('  node manage_admins.js promote <email>');
-        console.log('  node manage_admins.js demote <email>');
-        console.log('  node manage_admins.js create <email> <password> <fullName>');
-    }
+    const [,, command, arg1, arg2, arg3] = process.argv;
 
+    switch (command) {
+      case 'list':
+        await listAdmins();
+        break;
+      case 'reset':
+        await resetPassword(arg1, arg2);
+        break;
+      case 'promote':
+        await promoteUser(arg1);
+        break;
+      case 'demote':
+        await demoteUser(arg1);
+        break;
+      case 'create':
+        await createAdmin(arg1, arg2, arg3);
+        break;
+      default:
+        console.log('Commands: list, reset, promote, demote, create');
+    }
+  } catch (error) {
+    console.error('ERROR:', error.message);
+    process.exitCode = 1;
+  } finally {
     await mongoose.disconnect();
-    process.exit(0);
-  } catch (err) {
-    console.error('❌ Error:', err.message);
-    process.exit(1);
   }
 })();
